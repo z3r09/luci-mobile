@@ -79,7 +79,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             ? l10n.homeInternetVerified
             : checked && result.dns == CheckOutcome.failed
                 ? l10n.homeNameLookupFailed
-                : reachable ? l10n.homeRouterResponded : l10n.homeWaiting;
+                : checked && result.internet == CheckOutcome.failed
+                    ? l10n.homePublicPingFailed
+                    : reachable ? l10n.homeRouterResponded : l10n.homeWaiting;
     final hasWarning = failed || (checked &&
         (result.dns == CheckOutcome.failed || result.internet == CheckOutcome.failed));
     final statusColor = hasWarning ? colors.errorContainer : colors.primaryContainer;
@@ -169,7 +171,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     )
                   else
                     _TrafficChart(samples: samples, minutes: _minutes, last: last!.at),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 8),
+                  Text(l10n.homeSessionHistory, style: theme.textTheme.bodySmall),
+                  const SizedBox(height: 10),
                   AdaptiveSegmentedControl(
                     labels: [l10n.homeFiveMinutes, l10n.homeFifteenMinutes, l10n.homeOneHour],
                     selectedIndex: [5, 15, 60].indexOf(_minutes),
@@ -191,23 +195,37 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 onTap: () => app.requestTab(LuciTab.clients),
               )
             else
-              for (final group in groups)
-                LuciHubTile(
-                  icon: switch (group.network.name.toLowerCase()) {
-                    'lan' => Icons.home_outlined,
-                    'iot' => Icons.devices_other_outlined,
-                    'guest' => Icons.people_outline,
-                    _ => Icons.device_hub_outlined,
-                  },
-                  title: _networkLabel(context, group.network.name),
-                  subtitle: l10n.homeLeaseCount(group.leases),
-                  onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                    builder: (_) => ClientsScreen(
-                      network: group.network,
-                      groupTitle: _networkLabel(context, group.network.name),
-                    ),
-                  )),
-                ),
+              LayoutBuilder(builder: (context, constraints) {
+                final span = MediaQuery.textScalerOf(context).scale(14) > 19 ||
+                    constraints.maxWidth < 300 ? 1 : 3;
+                final width = (constraints.maxWidth - (span - 1) * 8) / span;
+                return Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final group in groups)
+                      SizedBox(
+                        width: width,
+                        child: _DeviceGroup(
+                          icon: switch (group.network.name.toLowerCase()) {
+                            'lan' => Icons.home_outlined,
+                            'iot' => Icons.devices_other_outlined,
+                            'guest' => Icons.people_outline,
+                            _ => Icons.device_hub_outlined,
+                          },
+                          title: _networkLabel(context, group.network.name),
+                          count: group.leases,
+                          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                            builder: (_) => ClientsScreen(
+                              network: group.network,
+                              groupTitle: _networkLabel(context, group.network.name),
+                            ),
+                          )),
+                        ),
+                      ),
+                  ],
+                );
+              }),
             if (app.isDashboardLoading)
               const Padding(
                 padding: EdgeInsets.all(16),
@@ -225,6 +243,44 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     'guest' => context.l10n.homeGuests,
     _ => name,
   };
+}
+
+class _DeviceGroup extends StatelessWidget {
+  const _DeviceGroup({required this.icon, required this.title, required this.count, required this.onTap});
+
+  final IconData icon;
+  final String title;
+  final int count;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final shape = BorderRadius.circular(16);
+    return Material(
+      color: theme.colorScheme.surfaceContainer,
+      borderRadius: shape,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: shape,
+        child: Semantics(
+          label: context.l10n.homeLeaseCount(count),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(icon, color: theme.colorScheme.primary),
+                const SizedBox(height: 4),
+                Text('$count', style: theme.textTheme.titleLarge),
+                Text(title, style: theme.textTheme.bodyMedium),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _HomePanel extends StatelessWidget {

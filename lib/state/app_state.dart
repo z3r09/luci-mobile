@@ -1249,6 +1249,7 @@ class AppState extends ChangeNotifier {
           networkData,
           wanDeviceNames,
           specificInterface: specificInterface,
+          sampleWan: ThroughputService.upstreamInterfaces(interfaceDump).isNotEmpty,
         );
       }
 

@@ -1,3 +1,12 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:luci_mobile/screens/home_screen.dart';
+import 'package:luci_mobile/services/mock_api_service.dart';
+import 'package:luci_mobile/services/mock_auth_service.dart';
+import 'package:luci_mobile/services/throughput_service.dart';
+import 'package:luci_mobile/state/app_state.dart';
+import 'package:luci_mobile/state/app_state_provider.dart';
+import 'package:material_ui/material_ui.dart';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:luci_mobile/models/home_network.dart';
 
@@ -48,4 +57,45 @@ void main() {
     expect(HomeNetwork.fromDashboard(null), isEmpty);
     expect(HomeNetwork.fromDashboard({'interfaceDump': {}}), isEmpty);
   });
+
+  testWidgets('Home shows measured traffic and stops marking old data live', (tester) async {
+    final router = _HomeRouter();
+    await tester.pumpWidget(ProviderScope(
+      overrides: [appStateProvider.overrideWith((ref) => router)],
+      child: const MaterialApp(home: HomeScreen()),
+    ));
+    await tester.pump();
+    expect(find.text('Live internet traffic'), findsOneWidget);
+    expect(find.text('8.00 Mb/s'), findsOneWidget);
+    expect(find.text('1.00 Mb/s'), findsOneWidget);
+    expect(find.text('Internet checks passed'), findsNothing);
+
+    router.expire();
+    await tester.pump();
+    expect(find.text('Not live'), findsOneWidget);
+    expect(find.text('8.00 Mb/s'), findsNothing);
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
+}
+
+class _HomeRouter extends AppState {
+  _HomeRouter() : super.forTesting(
+    apiService: MockApiService(),
+    authService: MockAuthService(),
+  );
+
+  DateTime sampleTime = DateTime.now();
+
+  @override
+  bool get dashboardFetchIsFresh => true;
+
+  @override
+  List<TrafficSample> get wanTrafficSamples => [
+    (at: sampleTime, received: 1000000, sent: 125000),
+  ];
+
+  void expire() {
+    sampleTime = DateTime.now().subtract(const Duration(minutes: 1));
+    notifyListeners();
+  }
 }

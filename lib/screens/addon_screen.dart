@@ -12,6 +12,7 @@ import 'package:luci_mobile/services/addon_catalog.dart';
 import 'package:luci_mobile/services/addon_planner.dart';
 import 'package:luci_mobile/services/uci_changeset_service.dart';
 import 'package:luci_mobile/state/addon_notifier.dart';
+import 'package:luci_mobile/state/app_state_provider.dart';
 import 'package:luci_mobile/state/feature_providers.dart';
 import 'package:luci_mobile/widgets/luci_app_bar.dart';
 import 'package:luci_mobile/widgets/luci_apply_progress.dart';

@@ -947,6 +947,8 @@
   "homeProbeDescription": "Run a gateway ping, a public IP ping, and a DNS lookup from the router.",
   "homeRunChecks": "Run checks",
   "homePublicPing": "Public IP ping",
+  "homePublicPingFailed": "Public IP did not respond",
+  "homeSessionHistory": "Samples collected during this router session",
   "homeDnsLookup": "DNS lookup",
   "homeCheckPassed": "Passed",
   "homeCheckFailed": "No successful reply",

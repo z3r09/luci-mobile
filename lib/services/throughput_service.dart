@@ -192,9 +192,10 @@ class ThroughputService {
     Map<String, dynamic>? networkData,
     Set<String> wanDeviceNames, {
     String? specificInterface,
+    bool sampleWan = true,
   }) {
     final now = DateTime.now();
-    _sampleWan(networkData, wanDeviceNames, now);
+    _sampleWan(networkData, sampleWan ? wanDeviceNames : const {}, now);
 
     // Always update per-interface throughput for all interfaces
     if (networkData != null) {
@@ -291,7 +292,9 @@ class ThroughputService {
     _wanBaseline = (at: now, devices: devices);
     if (last == null || devices.isEmpty ||
         last.devices.length != devices.length ||
-        !devices.keys.every(last.devices.containsKey)) return;
+        !devices.keys.every(last.devices.containsKey)) {
+      return;
+    }
     final duration = now.difference(last.at);
     if (duration.inMilliseconds < 100 || duration > const Duration(seconds: 12)) {
       return;
