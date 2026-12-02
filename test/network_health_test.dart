@@ -104,7 +104,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(NetworkHealthScreen), findsOneWidget);
 
-      await tester.tap(find.byTooltip('Refresh network health'));
+      await tester.tap(find.byIcon(Icons.refresh));
       await tester.pumpAndSettle();
 
       expect(router.refreshes, 1);
