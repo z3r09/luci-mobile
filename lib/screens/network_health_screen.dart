@@ -6,8 +6,6 @@ import 'package:luci_mobile/l10n/failure_text.dart';
 import 'package:luci_mobile/l10n/luci_localizations.dart';
 import 'package:luci_mobile/models/app_failure.dart';
 import 'package:luci_mobile/models/network_health.dart';
-import 'package:luci_mobile/screens/diagnostics_screen.dart';
-import 'package:luci_mobile/screens/interfaces_screen.dart';
 import 'package:luci_mobile/state/app_state_provider.dart';
 import 'package:luci_mobile/widgets/luci_app_bar.dart';
 import 'package:luci_mobile/widgets/luci_hub_tile.dart';
@@ -41,12 +39,13 @@ class NetworkHealthScreen extends ConsumerWidget {
         title: l10n.networkHealth,
         showBack: true,
         actions: [
-          IconButton(
+          LuciAppBarAction(
+            sfSymbol: 'arrow.clockwise',
+            materialIcon: Icons.refresh,
+            tooltip: l10n.networkHealthRefresh,
             onPressed: state.isDashboardLoading
                 ? null
                 : state.fetchDashboardData,
-            icon: const Icon(Icons.refresh),
-            tooltip: l10n.networkHealthRefresh,
           ),
         ],
       ),
@@ -104,34 +103,9 @@ class NetworkHealthScreen extends ConsumerWidget {
                         '${l10n.gateway}: $gateway',
                       _linkSummary(context, health, route.interface),
                     ].join(' · '),
-                    onTap: () => _openInterface(context, route.interface.name),
                   ),
-                LuciHubTile(
-                  icon: Icons.network_ping,
-                  title: l10n.diagnostics,
-                  subtitle: l10n.diagnosticsHubSubtitle,
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const DiagnosticsScreen(),
-                    ),
-                  ),
-                ),
               ],
             ),
-            if (health.interfaces.isNotEmpty) ...[
-              LuciSectionHeader(l10n.interfaces),
-              LuciHubSection(
-                tiles: [
-                  for (final interface in health.interfaces)
-                    LuciHubTile(
-                      icon: Icons.lan_outlined,
-                      title: interface.name,
-                      subtitle: _linkSummary(context, health, interface),
-                      onTap: () => _openInterface(context, interface.name),
-                    ),
-                ],
-              ),
-            ],
           ],
         ),
       ),
@@ -151,14 +125,5 @@ class NetworkHealthScreen extends ConsumerWidget {
         carrier ? l10n.networkHealthLinkUp : l10n.networkHealthLinkDown,
       ?health.linkSpeedFor(interface.device),
     ].join(' · ');
-  }
-
-  void _openInterface(BuildContext context, String name) {
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) =>
-            InterfacesScreen(scrollToInterface: name, showBack: true),
-      ),
-    );
   }
 }

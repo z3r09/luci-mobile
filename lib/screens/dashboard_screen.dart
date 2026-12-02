@@ -124,20 +124,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     return parts.join(' ');
   }
 
-  String _formatCpuLoad(
-    List<dynamic> load, {
-    int? cores,
-    bool showRawLoad = false,
-  }) {
-    if (load.isEmpty) return 'N/A';
-    final loadAvg = load[0] / 65536;
-    if (cores != null && cores > 0) {
-      final percent = (loadAvg / cores * 100).clamp(0, 100).toInt();
-      return '$percent%';
-    }
-    if (showRawLoad) return loadAvg.toStringAsFixed(2);
-    final percent = (loadAvg * 100).clamp(0, 100);
-    return '${percent.toStringAsFixed(0)}%';
+  String _formatCpuLoad(List<dynamic>? load) {
+    final first = load?.firstOrNull;
+    if (first is! num || !first.isFinite || first < 0) return 'N/A';
+    return (first / 65536).toStringAsFixed(2);
   }
 
   String _deriveReleaseChannel(Map<String, dynamic>? release) {
@@ -747,14 +737,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 
     final cpuLoad = sysInfo?['load'] as List<dynamic>?;
     final glInetData = appState.dashboardData?['glinet'] as GlInetData?;
-    final cpuCores = glInetData?.cpuCores;
-    final cpuLoadValue = cpuLoad != null
-        ? _formatCpuLoad(
-            cpuLoad,
-            cores: cpuCores,
-            showRawLoad: glInetData != null && cpuCores == null,
-          )
-        : 'N/A';
+    final cpuLoadValue = _formatCpuLoad(cpuLoad);
 
     final totalMem = sysInfo?['memory']?['total'] as int? ?? 0;
     final freeMem = sysInfo?['memory']?['free'] as int? ?? 0;
@@ -772,9 +755,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       Expanded(
         child: _buildVitalsColumn(
           context,
-          label: glInetData == null
-              ? context.l10n.cpuLoad
-              : (cpuCores == null ? context.l10n.load : context.l10n.cpu),
+          label: context.l10n.load,
           value: cpuLoadValue,
         ),
       ),

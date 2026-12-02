@@ -464,13 +464,17 @@ class _FieldTile extends StatelessWidget {
           },
         );
       case final AddonChoice field:
-        final current =
-            (edits[field.option] as String?) ?? section.text(field.option);
+        final configured = section.text(field.option);
+        final current = (edits[field.option] as String?) ?? configured;
+        final choices = {
+          ...field.values,
+          if (configured.isNotEmpty) configured,
+        };
         return AdaptiveFormPicker<String>(
           label: label,
           value: current,
           helper: help,
-          choices: [for (final v in field.values) AdaptiveFormChoice(v, v)],
+          choices: [for (final v in choices) AdaptiveFormChoice(v, v)],
           onChanged: editable
               ? (v) {
                   if (v == null) return;

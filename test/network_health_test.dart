@@ -97,6 +97,12 @@ void main() {
       expect(find.textContaining('Last read'), findsOneWidget);
       expect(find.textContaining('No link'), findsWidgets);
 
+      expect(find.text('Interfaces'), findsNothing);
+      expect(find.text('Diagnostics'), findsNothing);
+      await tester.tap(find.text('IPv4 · wan'));
+      await tester.pumpAndSettle();
+      expect(find.text('Upstream routes'), findsOneWidget);
+
       await tester.tap(find.byTooltip('Refresh network health'));
       await tester.pumpAndSettle();
 

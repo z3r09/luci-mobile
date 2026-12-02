@@ -666,7 +666,7 @@
   "changeUnconfirmed": "Couldn't confirm in time - check whether the change took effect",
   "insights": "Insights",
   "networkHealth": "Network Health",
-  "networkHealthSubtitle": "Upstream routes, interface links and diagnostics",
+  "networkHealthSubtitle": "Default routes, gateways and uplink status",
   "networkHealthRefresh": "Refresh network health",
   "networkHealthRoutes": "Upstream routes",
   "networkHealthNoRoute": "No active default route reported",
