@@ -459,6 +459,7 @@ class AppState extends ChangeNotifier {
   AppFailure? get loginFailure => _loginFailure;
 
   Map<String, dynamic>? get dashboardData => _dashboardData;
+  List<TrafficSample> get wanTrafficSamples => _throughputService?.wanSamples ?? const [];
   List<double> get rxHistory => _throughputService?.rxHistory ?? [];
   List<double> get txHistory => _throughputService?.txHistory ?? [];
   double get currentRxRate => _throughputService?.currentRxRate ?? 0.0;

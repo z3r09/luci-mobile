@@ -14,7 +14,9 @@ import 'package:luci_mobile/widgets/platform_ui/platform_ui.dart';
 /// Read-only visibility into what the router is doing: logs, diagnostics and
 /// activity.
 class InsightsScreen extends ConsumerWidget {
-  const InsightsScreen({super.key});
+  const InsightsScreen({super.key, this.showBack = false});
+
+  final bool showBack;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -28,6 +30,7 @@ class InsightsScreen extends ConsumerWidget {
       backgroundColor: grouped,
       appBar: LuciAppBar(
         title: l10n.insights,
+        showBack: showBack,
         backgroundColor: grouped?.withValues(alpha: 0.94),
       ),
       body: ListView(

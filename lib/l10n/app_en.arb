@@ -918,5 +918,54 @@
   "targetPlatform": "Target platform",
   "kernelVersion": "Kernel version",
   "systemDetails": "System details",
-  "allowedIps": "Allowed IPs"
+  "allowedIps": "Allowed IPs",
+  "homeTitle": "Home",
+  "homeDevices": "Devices",
+  "homeRefreshFailed": "Could not refresh the router",
+  "homeInternetVerified": "Internet checks passed",
+  "homeNameLookupFailed": "Name lookup failed",
+  "homeRouterResponded": "Router responding",
+  "homeWaiting": "Waiting for router data",
+  "homeCheckDetail": "Open the connection check to see the latest results.",
+  "homeNoUplink": "No upstream route has been reported.",
+  "homeUplinkReported": "An upstream route is present. You can check internet access below.",
+  "homeLastRead": "Last router read at {time}",
+  "homeCheckConnection": "Connection check",
+  "homeLiveTraffic": "Live internet traffic",
+  "homeLive": "Live",
+  "homeNotLive": "Not live",
+  "homeAwaitingTraffic": "Waiting for WAN traffic samples.",
+  "homeFiveMinutes": "5 min",
+  "homeFifteenMinutes": "15 min",
+  "homeOneHour": "1 hour",
+  "homeLeasesHint": "By network · based on DHCP leases",
+  "homeBrowseDevices": "Browse devices reported by the router",
+  "homeLeaseCount": "{count, plural, =1 {1 DHCP lease} other {{count} DHCP leases}}",
+  "homeSmartDevices": "Smart home",
+  "homeGuests": "Guests",
+  "homeTrafficChart": "Recent download and upload in megabits per second",
+  "homeProbeDescription": "Run a gateway ping, a public IP ping, and a DNS lookup from the router.",
+  "homeRunChecks": "Run checks",
+  "homePublicPing": "Public IP ping",
+  "homeDnsLookup": "DNS lookup",
+  "homeCheckPassed": "Passed",
+  "homeCheckFailed": "No successful reply",
+  "homeCheckUnavailable": "Unavailable on this connection",
+  "homeAdvanced": "Advanced",
+  "homeDetailedDashboard": "Router dashboard",
+  "homeDetailedDashboardHint": "System load, memory, radios and interface counters",
+  "@homeLastRead": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "@homeLeaseCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

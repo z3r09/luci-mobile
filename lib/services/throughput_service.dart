@@ -1,7 +1,14 @@
 import 'dart:collection';
 import 'dart:math';
 
+typedef TrafficSample = ({DateTime at, double received, double sent});
+
 class ThroughputService {
+  final Queue<TrafficSample> _wanSamples = Queue<TrafficSample>();
+  ({DateTime at, Map<String, (num, num)> devices})? _wanBaseline;
+
+  List<TrafficSample> get wanSamples => _wanSamples.toList(growable: false);
+
   final Queue<double> _rxHistory = Queue<double>();
   final Queue<double> _txHistory = Queue<double>();
 
@@ -187,6 +194,7 @@ class ThroughputService {
     String? specificInterface,
   }) {
     final now = DateTime.now();
+    _sampleWan(networkData, wanDeviceNames, now);
 
     // Always update per-interface throughput for all interfaces
     if (networkData != null) {
@@ -258,6 +266,49 @@ class ThroughputService {
 
       _lastStats = networkData;
       _lastTimestamp = now;
+    }
+  }
+
+  // Keep a timestamped session timeline independently of Dashboard's
+  // configurable interface selection and legacy sample-count chart.
+  void _sampleWan(
+    Map<String, dynamic>? data,
+    Set<String> names,
+    DateTime now,
+  ) {
+    final devices = <String, (num, num)>{};
+    for (final name in names) {
+      final device = data?[name];
+      if (device is! Map<String, dynamic>) continue;
+      final rx = num.tryParse(_counterValue(device, 'rx_bytes').toString());
+      final tx = num.tryParse(_counterValue(device, 'tx_bytes').toString());
+      if (rx != null && tx != null &&
+          rx.isFinite && tx.isFinite && rx >= 0 && tx >= 0) {
+        devices[name] = (rx, tx);
+      }
+    }
+    final last = _wanBaseline;
+    _wanBaseline = (at: now, devices: devices);
+    if (last == null || devices.isEmpty ||
+        last.devices.length != devices.length ||
+        !devices.keys.every(last.devices.containsKey)) return;
+    final duration = now.difference(last.at);
+    if (duration.inMilliseconds < 100 || duration > const Duration(seconds: 12)) {
+      return;
+    }
+    double rx = 0, tx = 0;
+    for (final entry in devices.entries) {
+      final (beforeRx, beforeTx) = last.devices[entry.key]!;
+      final (afterRx, afterTx) = entry.value;
+      if (afterRx < beforeRx || afterTx < beforeTx) return;
+      rx += afterRx - beforeRx;
+      tx += afterTx - beforeTx;
+    }
+    final seconds = duration.inMilliseconds / 1000;
+    _wanSamples.add((at: now, received: rx / seconds, sent: tx / seconds));
+    final cutoff = now.subtract(const Duration(hours: 1));
+    while (_wanSamples.first.at.isBefore(cutoff)) {
+      _wanSamples.removeFirst();
     }
   }
 
@@ -421,6 +472,8 @@ class ThroughputService {
   }
 
   void clear() {
+    _wanBaseline = null;
+    _wanSamples.clear();
     _rxHistory.clear();
     _txHistory.clear();
     _currentRxRate = 0;

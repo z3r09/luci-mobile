@@ -52,7 +52,7 @@ class LuCIApp extends ConsumerWidget {
 
   static ThemeData _theme(Brightness brightness) => ThemeData(
     colorScheme: ColorScheme.fromSeed(
-      seedColor: Colors.blue,
+      seedColor: const Color(0xFF08748A),
       brightness: brightness,
     ),
     useMaterial3: true,

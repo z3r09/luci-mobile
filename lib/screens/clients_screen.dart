@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:luci_mobile/l10n/failure_text.dart';
 import 'package:luci_mobile/state/app_state_provider.dart';
 import 'package:luci_mobile/models/client.dart';
+import 'package:luci_mobile/models/home_network.dart';
 import 'package:luci_mobile/screens/client_detail_screen.dart';
 import 'package:luci_mobile/state/event_feed_notifier.dart';
 import 'package:luci_mobile/services/api_service.dart';
@@ -18,7 +19,10 @@ import 'package:luci_mobile/l10n/luci_localizations.dart';
 import 'package:luci_mobile/widgets/platform_ui/platform_ui.dart';
 
 class ClientsScreen extends ConsumerStatefulWidget {
-  const ClientsScreen({super.key});
+  const ClientsScreen({super.key, this.network, this.groupTitle});
+
+  final HomeNetwork? network;
+  final String? groupTitle;
 
   @override
   ConsumerState<ClientsScreen> createState() => _ClientsScreenState();
@@ -58,7 +62,7 @@ class _ClientsScreenState extends ConsumerState<ClientsScreen> {
   ///
   /// With one saved router "All" and "Selected" return the same clients, so
   /// the control is a switch between a thing and itself.
-  bool get _canAggregate => ref.read(appStateProvider).routers.length > 1;
+  bool get _canAggregate => widget.network == null && ref.read(appStateProvider).routers.length > 1;
 
   void _computeClientsFuture() {
     final appState = ref.read(appStateProvider);
@@ -68,7 +72,7 @@ class _ClientsScreenState extends ConsumerState<ClientsScreen> {
     // Falls back to the cheaper single-router path when there is nothing to
     // aggregate. The stored preference is left alone, so adding a second
     // router later restores the user's choice rather than resetting it.
-    final aggregate = _aggregateAllRouters && appState.routers.length > 1;
+    final aggregate = _aggregateAllRouters && _canAggregate;
     if (aggregate) {
       // The feed is per router, and the aggregated list mixes every router's
       // clients (and loses provenance for wireless-only entries). A baseline
@@ -152,7 +156,8 @@ class _ClientsScreenState extends ConsumerState<ClientsScreen> {
         return Scaffold(
           backgroundColor: grouped,
           appBar: LuciAppBar(
-            title: context.l10n.clients,
+            title: widget.groupTitle ?? context.l10n.homeDevices,
+            showBack: widget.network != null,
             backgroundColor: grouped?.withValues(alpha: 0.94),
           ),
           body: Stack(
@@ -231,6 +236,8 @@ class _ClientsScreenState extends ConsumerState<ClientsScreen> {
                     final clients = aggregatedClients;
 
                     final filteredClients = clients.where((client) {
+                      final network = widget.network;
+                      if (network != null && !network.matchesDashboard(client.ipAddress, watchedAppState.dashboardData)) return false;
                       final query = _searchQuery.toLowerCase();
                       return client.hostname.toLowerCase().contains(query) ||
                           client.ipAddress.toLowerCase().contains(query) ||

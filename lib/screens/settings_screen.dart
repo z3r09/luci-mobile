@@ -4,6 +4,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:luci_mobile/main.dart';
 import 'package:luci_mobile/screens/login_screen.dart';
+import 'package:luci_mobile/screens/dashboard_screen.dart';
+import 'package:luci_mobile/screens/insights_screen.dart';
+import 'package:luci_mobile/screens/network_screen.dart';
 import 'package:luci_mobile/screens/app_preferences_screen.dart';
 import 'package:luci_mobile/screens/notifications_screen.dart';
 import 'package:luci_mobile/screens/services_screen.dart';
@@ -232,7 +235,95 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            LuciSectionHeader(context.l10n.deviceManagement),
+            LuciSectionHeader(context.l10n.application),
+            LuciHubSection(
+              tiles: [
+                LuciHubTile(
+                  icon: Icons.router,
+                  iconColor: Theme.of(context).colorScheme.primary,
+                  title: context.l10n.manageRouters,
+                  subtitle: context.l10n.manageRoutersDescription,
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (context) => const ManageRoutersScreen(),
+                      ),
+                    );
+                  },
+                ),
+                LuciHubTile(
+                  icon: Icons.settings_outlined,
+                  iconColor: Theme.of(context).colorScheme.primary,
+                  title: context.l10n.appPreferences,
+                  subtitle: context.l10n.settingsDescription,
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (context) => const AppPreferencesScreen(),
+                      ),
+                    );
+                  },
+                ),
+                LuciHubTile(
+                  icon: Icons.notifications_none,
+                  iconColor: Theme.of(context).colorScheme.primary,
+                  title: context.l10n.notifications,
+                  subtitle: context.l10n.notificationsHubSubtitle,
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (context) => const NotificationsScreen(),
+                      ),
+                    );
+                  },
+                ),
+                LuciHubTile(
+                  icon: Icons.info_outline,
+                  iconColor: Theme.of(context).colorScheme.secondary,
+                  title: context.l10n.about,
+                  subtitle: context.l10n.aboutAppDescription,
+                  onTap: () => _showAboutDialog(context),
+                ),
+                LuciHubTile(
+                  icon: Icons.logout,
+                  iconColor: Theme.of(context).colorScheme.error,
+                  title: context.l10n.logout,
+                  subtitle: context.l10n.logoutDescription,
+                  titleColor: Theme.of(context).colorScheme.error,
+                  subtitleColor: Theme.of(context).colorScheme.error
+                      .withValues(alpha: 0.7),
+                  destructive: true,
+                  onTap: () => _showLogoutDialog(context),
+                ),
+              ],
+            ),
+            LuciSectionHeader(context.l10n.homeAdvanced),
+            LuciHubSection(tiles: [
+              LuciHubTile(
+                icon: Icons.lan_outlined,
+                title: context.l10n.network,
+                subtitle: context.l10n.interfacesHubSubtitle,
+                onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => const NetworkScreen(showBack: true),
+                )),
+              ),
+              LuciHubTile(
+                icon: Icons.monitor_heart_outlined,
+                title: context.l10n.insights,
+                subtitle: context.l10n.diagnosticsHubSubtitle,
+                onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => const InsightsScreen(showBack: true),
+                )),
+              ),
+              LuciHubTile(
+                icon: Icons.dashboard_outlined,
+                title: context.l10n.homeDetailedDashboard,
+                subtitle: context.l10n.homeDetailedDashboardHint,
+                onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => const DashboardScreen(showBack: true),
+                )),
+              ),
+            ]),
             Builder(
               builder: (context) {
                 final isRebooting = ref.watch(
@@ -310,68 +401,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ],
                 );
               },
-            ),
-            LuciSectionHeader(context.l10n.application),
-            LuciHubSection(
-              tiles: [
-                LuciHubTile(
-                  icon: Icons.router,
-                  iconColor: Theme.of(context).colorScheme.primary,
-                  title: context.l10n.manageRouters,
-                  subtitle: context.l10n.manageRoutersDescription,
-                  onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (context) => const ManageRoutersScreen(),
-                      ),
-                    );
-                  },
-                ),
-                LuciHubTile(
-                  icon: Icons.settings_outlined,
-                  iconColor: Theme.of(context).colorScheme.primary,
-                  title: context.l10n.appPreferences,
-                  subtitle: context.l10n.settingsDescription,
-                  onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (context) => const AppPreferencesScreen(),
-                      ),
-                    );
-                  },
-                ),
-                LuciHubTile(
-                  icon: Icons.notifications_none,
-                  iconColor: Theme.of(context).colorScheme.primary,
-                  title: context.l10n.notifications,
-                  subtitle: context.l10n.notificationsHubSubtitle,
-                  onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (context) => const NotificationsScreen(),
-                      ),
-                    );
-                  },
-                ),
-                LuciHubTile(
-                  icon: Icons.info_outline,
-                  iconColor: Theme.of(context).colorScheme.secondary,
-                  title: context.l10n.about,
-                  subtitle: context.l10n.aboutAppDescription,
-                  onTap: () => _showAboutDialog(context),
-                ),
-                LuciHubTile(
-                  icon: Icons.logout,
-                  iconColor: Theme.of(context).colorScheme.error,
-                  title: context.l10n.logout,
-                  subtitle: context.l10n.logoutDescription,
-                  titleColor: Theme.of(context).colorScheme.error,
-                  subtitleColor: Theme.of(context).colorScheme.error
-                      .withValues(alpha: 0.7),
-                  destructive: true,
-                  onTap: () => _showLogoutDialog(context),
-                ),
-              ],
             ),
           ],
         ),

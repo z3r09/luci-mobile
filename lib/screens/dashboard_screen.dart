@@ -18,7 +18,9 @@ import 'package:luci_mobile/navigation/tab_bar_inset.dart';
 import 'package:luci_mobile/l10n/luci_localizations.dart';
 
 class DashboardScreen extends ConsumerStatefulWidget {
-  const DashboardScreen({super.key});
+  const DashboardScreen({super.key, this.showBack = false});
+
+  final bool showBack;
 
   @override
   ConsumerState<DashboardScreen> createState() => _DashboardScreenState();
@@ -1468,6 +1470,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       appBar: LuciAppBar(
         backgroundColor: grouped?.withValues(alpha: 0.94),
         centerTitle: true,
+        showBack: widget.showBack,
         title: null, // Always use titleWidget now
         titleWidget: routers.length > 1 && PlatformUiCapabilities.isIOS
             ? AdaptiveTitleMenu<String>(

@@ -23,7 +23,9 @@ import 'package:luci_mobile/widgets/platform_ui/platform_ui.dart';
 /// are genuinely separate tasks. It still leads with live state — a hub made
 /// only of links tells you nothing and costs a tap.
 class NetworkScreen extends ConsumerStatefulWidget {
-  const NetworkScreen({super.key, this.pendingInterface, this.onConsumed});
+  const NetworkScreen({super.key, this.pendingInterface, this.onConsumed, this.showBack = false});
+
+  final bool showBack;
 
   /// An interface the dashboard asked us to open directly.
   final String? pendingInterface;
@@ -97,6 +99,7 @@ class _NetworkScreenState extends ConsumerState<NetworkScreen> {
       backgroundColor: grouped,
       appBar: LuciAppBar(
         title: l10n.network,
+        showBack: widget.showBack,
         backgroundColor: grouped?.withValues(alpha: 0.94),
       ),
       body: AdaptiveRefreshIndicator(

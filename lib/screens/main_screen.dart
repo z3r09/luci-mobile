@@ -6,7 +6,7 @@ import 'package:luci_mobile/main.dart';
 import 'package:luci_mobile/navigation/luci_tab.dart';
 import 'package:luci_mobile/navigation/tab_bar_inset.dart';
 import 'package:luci_mobile/screens/clients_screen.dart';
-import 'package:luci_mobile/screens/dashboard_screen.dart';
+import 'package:luci_mobile/screens/home_screen.dart';
 import 'package:luci_mobile/screens/insights_screen.dart';
 import 'package:luci_mobile/screens/network_screen.dart';
 import 'package:luci_mobile/screens/settings_screen.dart';
@@ -24,6 +24,8 @@ class MainScreen extends ConsumerStatefulWidget {
 }
 
 class _MainScreenState extends ConsumerState<MainScreen> {
+  static const _visibleTabs = [LuciTab.dashboard, LuciTab.clients, LuciTab.settings];
+
   LuciTab _selected = LuciTab.dashboard;
   String? _pendingInterface;
 
@@ -52,7 +54,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
   }
 
   Widget _bodyFor(LuciTab tab) => switch (tab) {
-    LuciTab.dashboard => const DashboardScreen(),
+    LuciTab.dashboard => const HomeScreen(),
     LuciTab.network => NetworkScreen(
       pendingInterface: _pendingInterface,
       onConsumed: _clearPendingInterface,
@@ -78,11 +80,11 @@ class _MainScreenState extends ConsumerState<MainScreen> {
     final l10n = context.l10n;
     return switch (tab) {
       LuciTab.dashboard => (
-        filled: Icons.dashboard,
-        outlined: Icons.dashboard_outlined,
-        symbol: 'square.grid.2x2',
-        selectedSymbol: 'square.grid.2x2.fill',
-        label: l10n.dashboard,
+        filled: Icons.home,
+        outlined: Icons.home_outlined,
+        symbol: 'house',
+        selectedSymbol: 'house.fill',
+        label: l10n.homeTitle,
       ),
       LuciTab.network => (
         filled: Icons.lan,
@@ -96,7 +98,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
         outlined: Icons.people_outline,
         symbol: 'person.2',
         selectedSymbol: 'person.2.fill',
-        label: l10n.clients,
+        label: l10n.homeDevices,
       ),
       LuciTab.insights => (
         // `insights` is a chart with a sparkle on it, which now reads as
@@ -146,8 +148,10 @@ class _MainScreenState extends ConsumerState<MainScreen> {
     final isRebooting = ref.watch(
       appStateProvider.select((state) => state.isRebooting),
     );
+    final tabIndex = _visibleTabs.indexOf(_selected);
+    final selectedIndex = tabIndex < 0 ? _visibleTabs.indexOf(LuciTab.settings) : tabIndex;
     void onTap(int index) {
-      final tab = LuciTab.fromIndex(index);
+      final tab = _visibleTabs[index];
       if (isRebooting && !tab.allowedDuringReboot) return;
       _select(tab);
     }
@@ -174,12 +178,10 @@ class _MainScreenState extends ConsumerState<MainScreen> {
       body: body,
       bottomNavigationBar: AdaptiveBottomNavigationBar(
         items: [
-          for (final tab in LuciTab.values) _adaptiveDestination(context, tab),
+          for (final tab in _visibleTabs) _adaptiveDestination(context, tab),
         ],
-        selectedIndex: _selected.index,
+        selectedIndex: selectedIndex,
         onTap: onTap,
-        // Android keeps its Material bar: a label only on the selected tab
-        // when five do not fit, and the reboot lock drawn on each tab.
         bottomNavigationBar: Builder(
           builder: (context) {
             final scheme = Theme.of(context).colorScheme;
@@ -190,10 +192,10 @@ class _MainScreenState extends ConsumerState<MainScreen> {
               labelBehavior: MediaQuery.sizeOf(context).width < 400
                   ? NavigationDestinationLabelBehavior.onlyShowSelected
                   : NavigationDestinationLabelBehavior.alwaysShow,
-              selectedIndex: _selected.index,
+              selectedIndex: selectedIndex,
               onDestinationSelected: onTap,
               destinations: [
-                for (final tab in LuciTab.values)
+                for (final tab in _visibleTabs)
                   _buildDestination(context, tab, isRebooting, scheme),
               ],
             );

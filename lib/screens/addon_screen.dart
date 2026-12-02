@@ -19,6 +19,40 @@ import 'package:luci_mobile/widgets/luci_feature_gate.dart';
 import 'package:luci_mobile/widgets/luci_loading_states.dart';
 import 'package:luci_mobile/widgets/platform_ui/platform_ui.dart';
 
+final _sqmChoicesProvider = FutureProvider.autoDispose<Map<String, List<String>>>((ref) async {
+  final session = ref.watch(sessionProvider);
+  final api = ref.watch(apiServiceProvider);
+  if (session == null || api == null) return const {};
+
+  Future<List<String>?> read(String path, RegExp valid) async {
+    try {
+      final reply = await api.call(
+        session.ipAddress,
+        session.sysauth,
+        session.useHttps,
+        object: 'file',
+        method: 'list',
+        params: {'path': path},
+      );
+      final data = reply is List && reply.length > 1 ? reply[1] : null;
+      final entries = data is Map ? data['entries'] : null;
+      if (entries is! List) return null;
+      return (entries.whereType<Map>()
+          .map((entry) => entry['name'])
+          .whereType<String>()
+          .where(valid.hasMatch)
+          .toSet()
+          .toList()..sort());
+    } catch (_) {
+      return null;
+    }
+  }
+
+  final scripts = await read('/usr/lib/sqm', RegExp(r'^[\w.-]+\.qos$'));
+  final qdiscs = await read('/var/run/sqm/available_qdiscs', RegExp(r'^[\w-]+$'));
+  return {'script': ?scripts, 'qdisc': ?qdiscs};
+});
+
 /// Configures one add-on package.
 ///
 /// Every field comes from a hand-written [AddonSpec], so this renders a
@@ -101,6 +135,9 @@ class _AddonScreenState extends ConsumerState<AddonScreen> {
     final spec = widget.spec;
     final gate = ref.watch(featureProvider(AddonCatalog.feature(spec.addon)));
     final async = ref.watch(addonProvider(spec));
+    final choices = spec.addon == Addon.sqm
+        ? ref.watch(_sqmChoicesProvider).value ?? const <String, List<String>>{}
+        : const <String, List<String>>{};
 
     // iOS lays an add-on's settings out as grouped rows, on the grouped
     // background.
@@ -115,7 +152,10 @@ class _AddonScreenState extends ConsumerState<AddonScreen> {
         backgroundColor: grouped?.withValues(alpha: 0.94),
       ),
       body: AdaptiveRefreshIndicator(
-        onRefresh: () async => ref.invalidate(addonProvider(spec)),
+        onRefresh: () async {
+          ref.invalidate(addonProvider(spec));
+          if (spec.addon == Addon.sqm) ref.invalidate(_sqmChoicesProvider);
+        },
         child: async.when(
           loading: () => const Padding(
             padding: EdgeInsets.all(LuciSpacing.md),
@@ -140,6 +180,7 @@ class _AddonScreenState extends ConsumerState<AddonScreen> {
               spec: spec,
               sections: sections,
               section: selected,
+              choices: choices,
               editable: gate.available && !_busy,
               gateHint: gate.explain(context),
               dirty: _plan(selected).isNotEmpty,
@@ -162,6 +203,7 @@ class _Form extends StatelessWidget {
     required this.spec,
     required this.sections,
     required this.section,
+    required this.choices,
     required this.editable,
     required this.gateHint,
     required this.dirty,
@@ -175,6 +217,7 @@ class _Form extends StatelessWidget {
 
   final AddonSpec spec;
   final List<AddonSection> sections;
+  final Map<String, List<String>> choices;
   final AddonSection section;
   final bool editable;
   final String? gateHint;
@@ -221,6 +264,7 @@ class _Form extends StatelessWidget {
           _FieldTile(
             field: field,
             section: section,
+            routerChoices: spec.addon == Addon.sqm ? choices[field.option] ?? const [] : null,
             edits: edits,
             editable: editable,
             controllerFor: controllerFor,
@@ -242,6 +286,7 @@ class _FieldTile extends StatelessWidget {
   const _FieldTile({
     required this.field,
     required this.section,
+    required this.routerChoices,
     required this.edits,
     required this.editable,
     required this.controllerFor,
@@ -249,11 +294,21 @@ class _FieldTile extends StatelessWidget {
   });
 
   final AddonField field;
+  final List<String>? routerChoices;
   final AddonSection section;
   final Map<String, Object> edits;
   final bool editable;
   final TextEditingController Function(AddonSection, String) controllerFor;
   final VoidCallback onChanged;
+
+  Set<String> _choices(AddonChoice choice) {
+    final configured = section.text(choice.option);
+    return {
+      ...(routerChoices ?? choice.values),
+      if (configured.isNotEmpty) configured,
+      if (edits[choice.option] case final String value when value.isNotEmpty) value,
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -333,7 +388,7 @@ class _FieldTile extends StatelessWidget {
         final current =
             (edits[field.option] as String?) ?? section.text(field.option);
         return DropdownButtonFormField<String>(
-          initialValue: field.values.contains(current) ? current : null,
+          initialValue: _choices(field).contains(current) ? current : null,
           decoration: InputDecoration(
             labelText: label,
             helperText: help,
@@ -341,7 +396,7 @@ class _FieldTile extends StatelessWidget {
             border: const OutlineInputBorder(),
           ),
           items: [
-            for (final v in field.values)
+            for (final v in _choices(field))
               DropdownMenuItem(value: v, child: Text(v)),
           ],
           onChanged: editable
@@ -466,10 +521,7 @@ class _FieldTile extends StatelessWidget {
       case final AddonChoice field:
         final configured = section.text(field.option);
         final current = (edits[field.option] as String?) ?? configured;
-        final choices = {
-          ...field.values,
-          if (configured.isNotEmpty) configured,
-        };
+        final choices = _choices(field);
         return AdaptiveFormPicker<String>(
           label: label,
           value: current,
