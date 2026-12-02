@@ -62,6 +62,7 @@ android {
             )
         }
         getByName("debug") {
+            applicationIdSuffix = ".networkhealth"
             // Debug builds use the default debug signing config
             // No custom keystore required for debug builds
         }

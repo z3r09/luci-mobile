@@ -665,6 +665,20 @@
   },
   "changeUnconfirmed": "Couldn't confirm in time - check whether the change took effect",
   "insights": "Insights",
+  "networkHealth": "Network Health",
+  "networkHealthSubtitle": "Upstream routes, interface links and diagnostics",
+  "networkHealthRefresh": "Refresh network health",
+  "networkHealthRoutes": "Upstream routes",
+  "networkHealthNoRoute": "No active default route reported",
+  "networkHealthLinkUp": "Link detected",
+  "networkHealthLinkDown": "No link",
+  "networkHealthSnapshot": "Last read {date} at {time}",
+  "@networkHealthSnapshot": {
+    "placeholders": {
+      "date": { "type": "String" },
+      "time": { "type": "String" }
+    }
+  },
   "interfacesHubSubtitle": "Addresses, status and traffic for every interface",
   "wirelessNetworksHubSubtitle": "SSIDs, passwords, channels and guest access",
   "radioSettings": "Radio settings",

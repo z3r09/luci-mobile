@@ -7,6 +7,7 @@ import 'package:luci_mobile/models/router_capabilities.dart';
 import 'package:luci_mobile/screens/addons_screen.dart';
 import 'package:luci_mobile/screens/firewall_screen.dart';
 import 'package:luci_mobile/screens/interfaces_screen.dart';
+import 'package:luci_mobile/screens/network_health_screen.dart';
 import 'package:luci_mobile/screens/wifi_scan_screen.dart';
 import 'package:luci_mobile/screens/wireless_screen.dart';
 import 'package:luci_mobile/state/app_state_provider.dart';
@@ -107,6 +108,16 @@ class _NetworkScreenState extends ConsumerState<NetworkScreen> {
             LuciSectionHeader(l10n.interfaces),
             LuciHubSection(
               tiles: [
+                LuciHubTile(
+                  icon: Icons.monitor_heart_outlined,
+                  title: l10n.networkHealth,
+                  subtitle: l10n.networkHealthSubtitle,
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const NetworkHealthScreen(),
+                    ),
+                  ),
+                ),
                 LuciHubTile(
                   icon: Icons.lan_outlined,
                   title: l10n.interfaces,
