@@ -5,6 +5,10 @@ import io.flutter.embedding.engine.FlutterEngine
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import android.os.Build
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import io.flutter.plugin.common.MethodChannel
+import java.net.Inet4Address
 
 class MainActivity : FlutterActivity() {
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
@@ -45,7 +49,24 @@ class MainActivity : FlutterActivity() {
     
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        // Edge-to-edge is now handled natively without intercepting Flutter calls
-        // This prevents deprecated API usage while maintaining compatibility
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "luci_mobile/network")
+            .setMethodCallHandler { call, result ->
+                if (call.method != "wifiGateway") {
+                    result.notImplemented()
+                    return@setMethodCallHandler
+                }
+                result.success(wifiGateway())
+            }
+    }
+
+    private fun wifiGateway(): String? {
+        val manager = getSystemService(ConnectivityManager::class.java) ?: return null
+        val network = manager.activeNetwork ?: return null
+        val capabilities = manager.getNetworkCapabilities(network) ?: return null
+        if (!capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+            capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) return null
+        return manager.getLinkProperties(network)?.routes
+            ?.firstOrNull { it.isDefaultRoute && it.gateway is Inet4Address }
+            ?.gateway?.hostAddress
     }
 }

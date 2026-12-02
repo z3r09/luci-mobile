@@ -24,7 +24,7 @@ class MainScreen extends ConsumerStatefulWidget {
 }
 
 class _MainScreenState extends ConsumerState<MainScreen> {
-  static const _visibleTabs = [LuciTab.dashboard, LuciTab.clients, LuciTab.settings];
+  static const _visibleTabs = [LuciTab.dashboard, LuciTab.clients, LuciTab.network, LuciTab.settings];
 
   LuciTab _selected = LuciTab.dashboard;
   String? _pendingInterface;
@@ -186,7 +186,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
           builder: (context) {
             final scheme = Theme.of(context).colorScheme;
             return NavigationBar(
-              // Five labels overflow in German and Russian at narrow widths;
+              // Longer labels can overflow in German and Russian at narrow widths;
               // showing only the selected one keeps them readable without
               // truncating.
               labelBehavior: MediaQuery.sizeOf(context).width < 400

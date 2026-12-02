@@ -11,6 +11,8 @@ import 'package:url_launcher/url_launcher_string.dart';
 import 'package:luci_mobile/config/app_config.dart';
 import 'package:luci_mobile/services/secure_storage_service.dart';
 import 'package:luci_mobile/utils/url_parser.dart';
+import 'package:luci_mobile/services/router_address_probe.dart';
+import 'package:luci_mobile/widgets/router_address_check.dart';
 import 'package:luci_mobile/l10n/luci_localizations.dart';
 import 'package:luci_mobile/widgets/autofill_form.dart';
 import 'package:luci_mobile/widgets/platform_ui/platform_ui.dart';
@@ -26,6 +28,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
     with TickerProviderStateMixin {
   final _formKey = GlobalKey<FormState>();
   final _ipController = TextEditingController();
+  String? _suggestedGateway;
   final _usernameController = TextEditingController(text: 'root');
   final _passwordController = TextEditingController();
   final _alternateController = TextEditingController();
@@ -223,8 +226,23 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
           _prefillFromSelectedRouter(appState);
           _isCheckingAutoLogin = false;
         });
+        if (appState.selectedRouter == null) unawaited(_suggestWifiGateway());
       }
     }
+  }
+
+  Future<void> _suggestWifiGateway() async {
+    if (_ipController.text.isNotEmpty) return;
+    final gateway = await RouterAddressProbe.wifiGateway();
+    if (!mounted || gateway == null || _ipController.text.isNotEmpty ||
+        ref.read(appStateProvider).selectedRouter != null ||
+        ref.read(appStateProvider).isLoading) {
+      return;
+    }
+    setState(() {
+      _suggestedGateway = gateway;
+      _ipController.text = gateway;
+    });
   }
 
   /// Fills in where and as whom to sign in, from the router last used.
@@ -692,6 +710,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                                                     TextInputAction.next,
                                                 validator: _validateAddress,
                                               ),
+                                            ),
+                                            RouterAddressCheck(
+                                              controller: _ipController,
+                                              suggestedGateway: _suggestedGateway,
                                             ),
                                             const SizedBox(height: 6),
                                             if (!_showAlternateAddress)

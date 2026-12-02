@@ -2,16 +2,17 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:fl_chart/fl_chart.dart';
+import 'package:intl/intl.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:luci_mobile/l10n/luci_localizations.dart';
 import 'package:luci_mobile/models/app_failure.dart';
-import 'package:luci_mobile/models/home_network.dart';
+import 'package:luci_mobile/models/wifi_network_names.dart';
 import 'package:luci_mobile/models/network_health.dart';
 import 'package:luci_mobile/navigation/luci_tab.dart';
 import 'package:luci_mobile/navigation/tab_bar_inset.dart';
-import 'package:luci_mobile/screens/clients_screen.dart';
+import 'package:luci_mobile/screens/wireless_screen.dart';
 import 'package:luci_mobile/screens/connection_check_screen.dart';
 import 'package:luci_mobile/screens/manage_routers_screen.dart';
 import 'package:luci_mobile/services/throughput_service.dart';
@@ -68,10 +69,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     final reachable = lastRead != null || live;
     final checked = result != null &&
         now.difference(result.at) < const Duration(minutes: 5);
-    final groups = HomeNetwork.fromDashboard(data);
+    final networks = wifiNetworkNames(data);
+    final system = data?['sysInfo'];
     final board = data?['boardInfo'];
     final name = board is Map ? board['hostname']?.toString() : null;
-    final route = health.interfaces.where((i) => i.up && i.routes.isNotEmpty).firstOrNull;
     final status = failed
         ? l10n.homeRefreshFailed
         : checked && result.internet == CheckOutcome.passed &&
@@ -112,32 +113,30 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               child: _HomePanel(
                 fill: statusColor,
                 ink: statusInk,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                child: Row(
                   children: [
-                    Text(status, style: theme.textTheme.headlineSmall?.copyWith(color: statusInk)),
-                    const SizedBox(height: 6),
-                    Text(
-                      checked
-                          ? l10n.homeCheckDetail
-                          : route == null ? l10n.homeNoUplink : l10n.homeUplinkReported,
-                      style: TextStyle(color: statusInk),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(status, style: theme.textTheme.titleMedium?.copyWith(color: statusInk)),
+                          if (lastRead != null)
+                            Text(l10n.homeLastRead(
+                              MaterialLocalizations.of(context).formatTimeOfDay(
+                                TimeOfDay.fromDateTime(lastRead),
+                              ),
+                            ), style: theme.textTheme.bodySmall?.copyWith(color: statusInk)),
+                        ],
+                      ),
                     ),
-                    if (lastRead != null) ...[
-                      const SizedBox(height: 4),
-                      Text(l10n.homeLastRead(
-                        MaterialLocalizations.of(context).formatTimeOfDay(
-                          TimeOfDay.fromDateTime(lastRead),
-                        ),
-                      ), style: theme.textTheme.bodySmall?.copyWith(color: statusInk)),
-                    ],
                     if (session != null)
-                      AdaptiveButton(
+                      LuciAppBarAction(
+                        sfSymbol: 'stethoscope',
+                        materialIcon: Icons.network_ping,
+                        tooltip: l10n.homeCheckConnection,
                         onPressed: () => Navigator.of(context).push(
                           MaterialPageRoute<void>(builder: (_) => const ConnectionCheckScreen()),
                         ),
-                        label: l10n.homeCheckConnection,
-                        style: AdaptiveButtonStyle.plain,
                       ),
                   ],
                 ),
@@ -154,6 +153,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     children: [
                       Expanded(child: Text(l10n.homeLiveTraffic, style: theme.textTheme.titleLarge)),
                       Text(live ? l10n.homeLive : l10n.homeNotLive),
+                      LuciAppBarAction(
+                        sfSymbol: 'arrow.up.left.and.arrow.down.right',
+                        materialIcon: Icons.open_in_full,
+                        tooltip: l10n.homeTrafficHistory,
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(builder: (_) => const _TrafficHistoryScreen()),
+                        ),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 12),
@@ -182,50 +189,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ],
               ),
             ),
-            const SizedBox(height: 18),
-            Text(l10n.homeDevices, style: theme.textTheme.titleLarge),
-            const SizedBox(height: 4),
-            Text(l10n.homeLeasesHint, style: theme.textTheme.bodySmall),
-            const SizedBox(height: 8),
-            if (groups.isEmpty)
+            const SizedBox(height: 14),
+            _RouterVitals(system: system is Map ? system : null),
+            const SizedBox(height: 14),
+            if (networks.isNotEmpty)
               LuciHubTile(
-                icon: Icons.devices_outlined,
-                title: l10n.homeDevices,
-                subtitle: l10n.homeBrowseDevices,
-                onTap: () => app.requestTab(LuciTab.clients),
-              )
-            else
-              LayoutBuilder(builder: (context, constraints) {
-                final span = MediaQuery.textScalerOf(context).scale(14) > 19 ||
-                    constraints.maxWidth < 300 ? 1 : 3;
-                final width = (constraints.maxWidth - (span - 1) * 8) / span;
-                return Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final group in groups)
-                      SizedBox(
-                        width: width,
-                        child: _DeviceGroup(
-                          icon: switch (group.network.name.toLowerCase()) {
-                            'lan' => Icons.home_outlined,
-                            'iot' => Icons.devices_other_outlined,
-                            'guest' => Icons.people_outline,
-                            _ => Icons.device_hub_outlined,
-                          },
-                          title: _networkLabel(context, group.network.name),
-                          count: group.leases,
-                          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-                            builder: (_) => ClientsScreen(
-                              network: group.network,
-                              groupTitle: _networkLabel(context, group.network.name),
-                            ),
-                          )),
-                        ),
-                      ),
-                  ],
-                );
-              }),
+                icon: Icons.wifi,
+                title: l10n.wirelessNetworks,
+                subtitle: networks.join(' · '),
+                onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => const WirelessScreen(),
+                )),
+              ),
+            LuciHubTile(
+              icon: Icons.devices_outlined,
+              title: l10n.homeDevices,
+              subtitle: l10n.homeBrowseDevices,
+              onTap: () => app.requestTab(LuciTab.clients),
+            ),
             if (app.isDashboardLoading)
               const Padding(
                 padding: EdgeInsets.all(16),
@@ -237,48 +218,60 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
-  String _networkLabel(BuildContext context, String name) => switch (name.toLowerCase()) {
-    'lan' => context.l10n.homeTitle,
-    'iot' => context.l10n.homeSmartDevices,
-    'guest' => context.l10n.homeGuests,
-    _ => name,
-  };
 }
 
-class _DeviceGroup extends StatelessWidget {
-  const _DeviceGroup({required this.icon, required this.title, required this.count, required this.onTap});
-
-  final IconData icon;
-  final String title;
-  final int count;
-  final VoidCallback onTap;
+class _RouterVitals extends StatelessWidget {
+  const _RouterVitals({required this.system});
+  final Map? system;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final shape = BorderRadius.circular(16);
-    return Material(
-      color: theme.colorScheme.surfaceContainer,
-      borderRadius: shape,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: shape,
-        child: Semantics(
-          label: context.l10n.homeLeaseCount(count),
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(icon, color: theme.colorScheme.primary),
-                const SizedBox(height: 4),
-                Text('$count', style: theme.textTheme.titleLarge),
-                Text(title, style: theme.textTheme.bodyMedium),
-              ],
-            ),
-          ),
-        ),
-      ),
+    final l10n = context.l10n;
+    final colors = Theme.of(context).colorScheme;
+    final raw = system?['load'];
+    final load = raw is List ? raw.firstOrNull : null;
+    final memory = system?['memory'];
+    final total = memory is Map ? memory['total'] : null;
+    final free = memory is Map ? (memory['available'] ?? memory['free']) : null;
+    final seconds = system?['uptime'];
+    final uptime = seconds is num && seconds.isFinite && seconds >= 0
+        ? Duration(seconds: seconds.toInt())
+        : null;
+    final uptimeValue = uptime == null ? '—' : l10n.homeUptimeValue(
+      uptime.inDays,
+      uptime.inHours.remainder(24),
+      uptime.inMinutes.remainder(60),
+    );
+    return _HomePanel(
+      fill: colors.surfaceContainer,
+      ink: colors.onSurface,
+      child: LayoutBuilder(builder: (context, size) {
+        final columns = MediaQuery.textScalerOf(context).scale(14) > 20 ? 1 : 3;
+        final width = (size.maxWidth - (columns - 1) * 8) / columns;
+        return Wrap(
+          spacing: 8,
+          runSpacing: 10,
+          children: [
+            for (final (label, value) in [
+              (l10n.homeCpuLoad, load is num && load.isFinite && load >= 0
+                  ? (load / 65536).toStringAsFixed(2) : '—'),
+              (l10n.memory, total is num && total > 0 && free is num
+                  ? '${((1 - free / total) * 100).clamp(0, 100).round()}%' : '—'),
+              (l10n.uptime, uptimeValue),
+            ])
+              SizedBox(
+                width: width,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(label, style: Theme.of(context).textTheme.bodySmall),
+                    Text(value, style: Theme.of(context).textTheme.titleMedium),
+                  ],
+                ),
+              ),
+          ],
+        );
+      }),
     );
   }
 }
@@ -314,35 +307,77 @@ class _TrafficRate extends StatelessWidget {
     children: [
       Text(label, style: TextStyle(color: color)),
       Text(
-        value == null ? '—' : '${(value! * 8 / 1000000).toStringAsFixed(2)} Mb/s',
+        value == null ? '—' : _displayRate(value! * 8 / 1000000),
         style: Theme.of(context).textTheme.titleLarge,
       ),
     ],
   );
 }
 
+String _displayRate(double mbps) => mbps >= 1
+    ? '${mbps.toStringAsFixed(2)} Mb/s'
+    : '${(mbps * 1000).toStringAsFixed(0)} kb/s';
+
+class _TrafficHistoryScreen extends ConsumerStatefulWidget {
+  const _TrafficHistoryScreen();
+
+  @override
+  ConsumerState<_TrafficHistoryScreen> createState() => _TrafficHistoryScreenState();
+}
+
+class _TrafficHistoryScreenState extends ConsumerState<_TrafficHistoryScreen> {
+  int _minutes = 5;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final samples = ref.watch(appStateProvider).wanTrafficSamples;
+    return Scaffold(
+      appBar: LuciAppBar(title: l10n.homeTrafficHistory, showBack: true),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          AdaptiveSegmentedControl(
+            labels: [l10n.homeFiveMinutes, l10n.homeFifteenMinutes, l10n.homeOneHour],
+            selectedIndex: [5, 15, 60].indexOf(_minutes),
+            onValueChanged: (index) => setState(() => _minutes = [5, 15, 60][index]),
+          ),
+          const SizedBox(height: 18),
+          if (samples.isEmpty) Text(l10n.homeAwaitingTraffic)
+          else _TrafficChart(samples: samples, minutes: _minutes, last: samples.last.at, height: 290),
+          const SizedBox(height: 12),
+          Text(l10n.homeSessionHistory),
+        ],
+      ),
+    );
+  }
+}
+
 class _TrafficChart extends StatelessWidget {
-  const _TrafficChart({required this.samples, required this.minutes, required this.last});
+  const _TrafficChart({required this.samples, required this.minutes, required this.last, this.height = 180});
   final List<TrafficSample> samples;
   final int minutes;
   final DateTime last;
+  final double height;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final l10n = context.l10n;
     final cutoff = last.subtract(Duration(minutes: minutes));
     final visible = samples.where((s) => !s.at.isBefore(cutoff)).toList();
-    var peak = 1.0;
+    final start = visible.first.at;
+    final span = math.max(1.0, last.difference(start).inMilliseconds / 1000);
+    var peak = 0.01;
     final rx = <FlSpot>[];
     final tx = <FlSpot>[];
     DateTime? previous;
     for (final sample in visible) {
-      final gap = previous != null && sample.at.difference(previous).inSeconds > 12;
-      if (gap) {
+      if (previous != null && sample.at.difference(previous).inSeconds > 12) {
         rx.add(FlSpot.nullSpot);
         tx.add(FlSpot.nullSpot);
       }
-      final x = sample.at.difference(cutoff).inMilliseconds / 1000;
+      final x = sample.at.difference(start).inMilliseconds / 1000;
       final down = sample.received * 8 / 1000000;
       final up = sample.sent * 8 / 1000000;
       rx.add(FlSpot(x, down));
@@ -351,38 +386,93 @@ class _TrafficChart extends StatelessWidget {
       previous = sample.at;
     }
 
+    final magnitude = math.pow(10, (math.log(peak) / math.ln10).floor()).toDouble();
+    final ceiling = (peak / magnitude).ceilToDouble() * magnitude;
+    final mbps = ceiling >= 1;
+    final startLabel = DateFormat.Hm().format(start.toLocal());
+    final endLabel = DateFormat.Hm().format(last.toLocal());
     return Semantics(
-      label: context.l10n.homeTrafficChart,
-      child: SizedBox(
-        height: 130,
-        child: LineChart(LineChartData(
-          minX: 0,
-          maxX: minutes * 60.0,
-          minY: 0,
-          maxY: peak * 1.08,
-          borderData: FlBorderData(show: false),
-          titlesData: const FlTitlesData(show: false),
-          gridData: FlGridData(
-            drawVerticalLine: false,
-            horizontalInterval: peak / 2,
-            getDrawingHorizontalLine: (_) => FlLine(color: colors.outlineVariant),
+      label: l10n.homeTrafficChart,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(mbps ? 'Mb/s' : 'kb/s', style: Theme.of(context).textTheme.bodySmall),
+          SizedBox(
+            height: height,
+            child: LineChart(LineChartData(
+              minX: 0,
+              maxX: span,
+              minY: 0,
+              maxY: ceiling,
+              borderData: FlBorderData(show: false),
+              titlesData: FlTitlesData(
+                bottomTitles: const AxisTitles(),
+                topTitles: const AxisTitles(),
+                rightTitles: const AxisTitles(),
+                leftTitles: AxisTitles(sideTitles: SideTitles(
+                  showTitles: true,
+                  reservedSize: 34,
+                  interval: ceiling / 2,
+                  getTitlesWidget: (value, _) => Text(
+                    mbps ? value.toStringAsFixed(value < 10 && value != 0 ? 1 : 0) : (value * 1000).toStringAsFixed(0),
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                )),
+              ),
+              gridData: FlGridData(
+                drawVerticalLine: false,
+                horizontalInterval: ceiling / 2,
+                getDrawingHorizontalLine: (_) => FlLine(color: colors.outlineVariant),
+              ),
+              lineTouchData: LineTouchData(
+                touchTooltipData: LineTouchTooltipData(
+                  fitInsideHorizontally: true,
+                  fitInsideVertically: true,
+                  maxContentWidth: 180,
+                  getTooltipColor: (_) => colors.inverseSurface,
+                  getTooltipItems: (spots) => [
+                    for (final (index, spot) in spots.indexed)
+                      LineTooltipItem(
+                        '${index == 0 ? '${DateFormat.Hms().format(start.add(Duration(milliseconds: (spot.x * 1000).round())).toLocal())}\n' : ''}'
+                        '${spot.barIndex == 0 ? l10n.download : l10n.upload} ${_displayRate(spot.y)}',
+                        TextStyle(color: colors.onInverseSurface, fontSize: 12),
+                      ),
+                  ],
+                ),
+              ),
+              lineBarsData: [
+                LineChartBarData(
+                  spots: rx,
+                  color: colors.primary,
+                  dotData: FlDotData(show: visible.length == 1),
+                  belowBarData: BarAreaData(show: true, color: colors.primary.withValues(alpha: 0.12)),
+                  barWidth: 2.5,
+                ),
+                LineChartBarData(
+                  spots: tx,
+                  color: colors.tertiary,
+                  dashArray: [6, 4],
+                  dotData: FlDotData(show: visible.length == 1),
+                  barWidth: 2,
+                ),
+              ],
+            ), duration: Duration.zero),
           ),
-          lineBarsData: [
-            LineChartBarData(
-              spots: rx,
-              color: colors.primary,
-              dotData: FlDotData(show: rx.length == 1),
-              barWidth: 3,
+          Padding(
+            padding: const EdgeInsets.only(left: 34),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [Text(startLabel), if (endLabel != startLabel) Text(endLabel)],
             ),
-            LineChartBarData(
-              spots: tx,
-              color: colors.tertiary,
-              dashArray: [6, 4],
-              dotData: FlDotData(show: tx.length == 1),
-              barWidth: 2,
-            ),
-          ],
-        ), duration: Duration.zero),
+          ),
+          Wrap(
+            spacing: 14,
+            children: [
+              Text(l10n.download, style: TextStyle(color: colors.primary)),
+              Text(l10n.upload, style: TextStyle(color: colors.tertiary)),
+            ],
+          ),
+        ],
       ),
     );
   }

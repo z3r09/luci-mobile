@@ -8,6 +8,8 @@ import 'package:luci_mobile/navigation/luci_tab.dart';
 import 'package:luci_mobile/models/router.dart' as model;
 import 'package:luci_mobile/widgets/luci_app_bar.dart';
 import 'package:luci_mobile/utils/url_parser.dart';
+import 'package:luci_mobile/services/router_address_probe.dart';
+import 'package:luci_mobile/widgets/router_address_check.dart';
 import 'package:luci_mobile/l10n/luci_localizations.dart';
 import 'package:luci_mobile/widgets/autofill_form.dart';
 import 'package:luci_mobile/widgets/platform_ui/platform_ui.dart';
@@ -293,6 +295,7 @@ class _AddRouterForm extends StatefulWidget {
 class _AddRouterFormState extends State<_AddRouterForm> {
   final _formKey = GlobalKey<FormState>();
   final _address = TextEditingController();
+  String? _suggestedGateway;
   final _alternate = TextEditingController();
   final _user = TextEditingController(text: 'root');
   final _password = TextEditingController();
@@ -300,6 +303,21 @@ class _AddRouterFormState extends State<_AddRouterForm> {
   bool _connecting = false;
   bool _showAlternate = false;
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_suggestWifiGateway());
+  }
+
+  Future<void> _suggestWifiGateway() async {
+    final gateway = await RouterAddressProbe.wifiGateway();
+    if (!mounted || gateway == null || _address.text.isNotEmpty || _connecting) return;
+    setState(() {
+      _suggestedGateway = gateway;
+      _address.text = gateway;
+    });
+  }
 
   // On iOS the rows show what is wrong with them, as the Material fields'
   // validators do on Android.
@@ -549,6 +567,13 @@ class _AddRouterFormState extends State<_AddRouterForm> {
                     ),
                     validator: _validateAddress,
                     autofillHints: const [AutofillHints.url],
+                  ),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: RouterAddressCheck(
+                      controller: _address,
+                      suggestedGateway: _suggestedGateway,
+                    ),
                   ),
                   const SizedBox(height: 6),
                   if (!_showAlternate)

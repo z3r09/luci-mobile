@@ -51,6 +51,8 @@ android {
 
     buildTypes {
         getByName("release") {
+            applicationIdSuffix = ".dashboardrelease"
+            isDebuggable = false
             if (keystorePropertiesFile.exists()) {
                 signingConfig = signingConfigs.getByName("release")
             }

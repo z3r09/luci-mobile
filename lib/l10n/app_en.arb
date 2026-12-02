@@ -969,5 +969,27 @@
         "type": "int"
       }
     }
+  },
+  "wifiGatewaySuggested": "Suggested from your Wi-Fi",
+  "checkRouterAddress": "Check router",
+  "routerAddressFound": "LuCI responded. You can sign in.",
+  "routerAddressNotLuci": "This address responded, but LuCI could not be identified. Check the router address.",
+  "routerAddressUnreachable": "Could not reach this address. Check your Wi-Fi and router address.",
+  "routerAddressCertificate": "HTTPS responded with a certificate that needs review in the sign-in flow.",
+  "homeCpuLoad": "CPU load (1 min)",
+  "homeUptimeValue": "{days}d {hours}h {minutes}m",
+  "homeTrafficHistory": "Traffic timeline",
+  "@homeUptimeValue": {
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
   }
 }

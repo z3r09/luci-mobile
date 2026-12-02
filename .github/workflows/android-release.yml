@@ -1,0 +1,68 @@
+name: Android Release APK
+on:
+  push:
+    branches: [android-release]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          flutter-version: '3.47.1'
+          channel: stable
+      - run: flutter pub get
+      - name: Check release sources
+        run: |
+          dart format lib/screens/home_screen.dart lib/services/router_address_probe.dart lib/widgets/router_address_check.dart lib/models/wifi_network_names.dart test/router_address_probe_test.dart
+          flutter analyze --fatal-infos
+      - run: flutter test test/router_address_probe_test.dart test/home_network_test.dart test/network_health_test.dart test/throughput_service_test.dart
+      - name: Build and sign ARM64 release
+        shell: bash
+        run: |
+          set -euo pipefail
+          pw="$(openssl rand -hex 24)"
+          echo "::add-mask::$pw"
+          keystore="$RUNNER_TEMP/luci-release.p12"
+          trap 'rm -f "$keystore" android/key.properties' EXIT
+          keytool -genkeypair -storetype PKCS12 -keyalg RSA -keysize 3072 -validity 3650 \
+            -alias luci-release -keystore "$keystore" -storepass "$pw" -keypass "$pw" \
+            -dname "CN=LuCI Mobile Release Preview" >/dev/null
+          printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=luci-release\nkeyPassword=%s\n' \
+            "$keystore" "$pw" "$pw" > android/key.properties
+          sed -i -e 's/-Wl,/-Wl,--build-id=none,/' "${PUB_CACHE:-$HOME/.pub-cache}"/hosted/*/jni-*/src/CMakeLists.txt
+          for attempt in 1 2 3; do
+            flutter build apk --release --no-pub --target-platform android-arm64 --build-name 3.0.0 --build-number 30 && break
+            if [ "$attempt" -eq 3 ]; then exit 1; fi
+            sleep "$((30 * attempt))"
+          done
+          cp build/app/outputs/flutter-apk/app-release.apk luci-mobile-3.0.0-arm64.apk
+      - name: Verify signing, ARM64 AOT and non-debuggable manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          signer="$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)"
+          artifact=luci-mobile-3.0.0-arm64.apk
+          "$signer" verify --verbose --print-certs "$artifact"
+          "${signer%/*}/aapt" dump badging "$artifact" > "$RUNNER_TEMP/luci-badging.txt"
+          grep -F "package: name='com.cogwheel.LuCIMobile.dashboardrelease'" "$RUNNER_TEMP/luci-badging.txt"
+          if grep -q '^application-debuggable' "$RUNNER_TEMP/luci-badging.txt"; then exit 1; fi
+          unzip -Z1 "$artifact" > "$RUNNER_TEMP/luci-apk-entries.txt"
+          grep -Fx 'lib/arm64-v8a/libapp.so' "$RUNNER_TEMP/luci-apk-entries.txt"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: luci-mobile-3.0.0-arm64
+          path: luci-mobile-3.0.0-arm64.apk
+          if-no-files-found: error

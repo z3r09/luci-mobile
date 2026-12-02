@@ -1,11 +1,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <!-- Android 13+ gates notifications behind a runtime grant. Requested
          only when the user turns background monitoring on. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <application
         android:enableOnBackInvokedCallback="true"
-        android:label="LuCI Dashboard Preview"
+        android:label="LuCI Mobile Release"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher">
