@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:luci_mobile/models/app_failure.dart';
 import 'package:luci_mobile/models/network_health.dart';
+import 'package:luci_mobile/screens/network_health_screen.dart';
 import 'package:luci_mobile/screens/network_screen.dart';
 import 'package:luci_mobile/services/mock_api_service.dart';
 import 'package:luci_mobile/services/mock_auth_service.dart';
@@ -101,7 +102,7 @@ void main() {
       expect(find.text('Diagnostics'), findsNothing);
       await tester.tap(find.text('IPv4 · wan'));
       await tester.pumpAndSettle();
-      expect(find.text('Upstream routes'), findsOneWidget);
+      expect(find.byType(NetworkHealthScreen), findsOneWidget);
 
       await tester.tap(find.byTooltip('Refresh network health'));
       await tester.pumpAndSettle();
